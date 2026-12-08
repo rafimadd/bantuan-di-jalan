@@ -1,0 +1,85 @@
+rules_version = '2';
+// Aturan keamanan Cloud Firestore untuk Bantuan di Jalan.
+// Karena paket gratis (Spark) tidak punya server / Cloud Functions, logika "SI" berjalan di aplikasi.
+// Aturan ini memastikan: hanya pengguna yang login, hanya pemilik yang mengubah datanya, dan ukuran/format data dibatasi.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isUser(uid) { return signedIn() && request.auth.uid == uid; }
+    function okStr(v, maxLen) { return v is string && v.size() <= maxLen; }
+    function okCat(c) { return c in ['montir', 'bengkel', 'bensin', 'pengendara', 'derek', 'medis', 'istirahat', 'lainnya']; }
+
+    /* ---------- pengguna ---------- */
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if isUser(uid) && okStr(request.resource.data.name, 60) && request.resource.data.points == 0;
+      // Poin / rating boleh berubah sedikit demi sedikit (SI menambah poin untuk penolong). Batas per perubahan mencegah lonjakan besar.
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'lastSeen', 'points', 'ratingSum', 'ratingCount'])
+        && (isUser(uid) || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['points', 'ratingSum', 'ratingCount']))
+        && request.resource.data.points - resource.data.points <= 13
+        && request.resource.data.points - resource.data.points >= -3
+        && request.resource.data.ratingCount - resource.data.ratingCount <= 1
+        && request.resource.data.ratingSum - resource.data.ratingSum <= 5;
+      allow delete: if false;
+
+      match /events/{eid} {
+        allow read: if isUser(uid);
+        allow create: if signedIn() && request.resource.data.delta >= -3 && request.resource.data.delta <= 13 && okStr(request.resource.data.reason, 30);
+      }
+      match /notifications/{nid} {
+        allow read, delete: if isUser(uid);
+        allow create: if signedIn() && request.resource.data.fromId == request.auth.uid;
+        allow update: if isUser(uid) || (signedIn() && resource.data.fromId == request.auth.uid && request.resource.data.fromId == request.auth.uid);
+      }
+    }
+
+    /* ---------- postingan (permintaan bantuan) ---------- */
+    match /items/{itemId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.status == 'need'
+        && okStr(request.resource.data.name, 80) && request.resource.data.name.size() >= 2
+        && okStr(request.resource.data.location, 120)
+        && okStr(request.resource.data.desc, 500)
+        && okCat(request.resource.data.category)
+        && (request.resource.data.photo == null || (request.resource.data.photo is string && request.resource.data.photo.size() <= 320000));
+      allow update: if isUser(resource.data.reporterId) && request.resource.data.reporterId == resource.data.reporterId;
+      allow delete: if isUser(resource.data.reporterId);
+
+      // lokasi langsung penolong: hanya penolong itu sendiri dan pembuat postingan yang boleh melihat
+      match /live/{uid} {
+        allow read: if isUser(uid) || isUser(get(/databases/$(database)/documents/items/$(itemId)).data.reporterId);
+        allow create, update: if isUser(uid) && request.resource.data.lat is number && request.resource.data.lng is number;
+        allow delete: if isUser(uid) || isUser(get(/databases/$(database)/documents/items/$(itemId)).data.reporterId);
+      }
+    }
+
+    /* ---------- chat: hanya 2 peserta ---------- */
+    match /conversations/{cid} {
+      allow read: if signedIn() && request.auth.uid in resource.data.participants;
+      // chat hanya boleh dibuat oleh orang yang menghubungi, dengan pemilik postingan yang SEBENARNYA
+      allow create: if signedIn() && request.resource.data.otherId == request.auth.uid
+        && cid == request.resource.data.itemId + '_' + request.auth.uid
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.participants[0] == request.resource.data.ownerId
+        && request.resource.data.participants[1] == request.auth.uid
+        && request.resource.data.ownerId == get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.reporterId;
+      allow update: if signedIn() && request.auth.uid in resource.data.participants
+        && request.resource.data.participants == resource.data.participants;
+      allow delete: if false;
+
+      match /messages/{mid} {
+        allow read: if signedIn() && request.auth.uid in get(/databases/$(database)/documents/conversations/$(cid)).data.participants;
+        allow create: if signedIn() && request.resource.data.senderId == request.auth.uid
+          && request.auth.uid in get(/databases/$(database)/documents/conversations/$(cid)).data.participants
+          && request.resource.data.type in ['text', 'image', 'location', 'voice']
+          && (request.resource.data.media == null || (request.resource.data.media is string && request.resource.data.media.size() <= 650000))
+          && (request.resource.data.body == null || (request.resource.data.body is string && request.resource.data.body.size() <= 1000));
+        allow update, delete: if false;
+      }
+    }
+  }
+}

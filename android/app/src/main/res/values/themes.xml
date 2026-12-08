@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.BantuanDiJalan" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/bdj_bg</item>
+        <item name="android:statusBarColor">@color/bdj_bg</item>
+        <item name="android:navigationBarColor">@color/bdj_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

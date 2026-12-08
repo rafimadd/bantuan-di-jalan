@@ -1,0 +1,47 @@
+BANTUAN DI JALAN (versi FIREBASE, GRATIS) - LANGKAH PASANG
+
+Yang dibutuhkan: akun Google, browser (Chrome), Android Studio. TIDAK perlu kartu kredit, TIDAK perlu Laragon/XAMPP/PHP/MySQL.
+Pakai paket "Spark" (gratis). Jangan klik Upgrade / Blaze.
+
+TAHAP 1 - Buat project Firebase
+1. Buka https://console.firebase.google.com  > Create a project (Add project) > beri nama, mis. "bantuan-di-jalan".
+   Google Analytics boleh dimatikan. Tunggu sampai siap.
+2. Menu kiri: Build > Authentication > Get started > tab "Sign-in method" > pilih "Email/Password" > Enable > Save.
+3. Menu kiri: Build > Firestore Database > Create database.
+   - Edition: Standard. Lokasi: asia-southeast2 (Jakarta) atau yang terdekat. Mode: "Production mode". Create.
+4. Di Firestore, buka tab "Rules". Hapus isi lama, tempel seluruh isi file  firestore.rules  dari project ini, lalu klik Publish.
+5. Klik roda gigi (Project settings) > bagian "Your apps" > ikon Web ( </> ) > beri nama app > Register app.
+   Salin objek "firebaseConfig" yang muncul (apiKey, authDomain, projectId, appId).
+
+TAHAP 2 - Tempel konfigurasi
+Buka  web/js/firebase-config.js  lalu ganti nilai ISI_... dengan milikmu dari langkah 5.
+
+TAHAP 3 - Coba lewat web (laptop)
+Web app harus dibuka lewat alamat http (bukan klik dua kali file). Pilih salah satu:
+ a) Laragon: salin folder project ke  C:\laragon\www\  lalu buka  http://localhost/bantuan-di-jalan/web/
+ b) VS Code: pasang ekstensi "Live Server", klik kanan web/index.html > Open with Live Server.
+ c) Terminal di folder web:   python -m http.server 8080    lalu buka  http://localhost:8080
+Klik "Buat akun", isi email + password (min. 6 karakter). Fitur suara paling stabil di Chrome / Edge.
+
+TAHAP 4 - Android Studio
+1. File > Open > pilih folder  android  (di dalam project ini).
+2. Tunggu Gradle sync selesai (butuh internet), lalu Run di emulator atau HP.
+   Folder web otomatis ikut masuk ke aplikasi (tidak perlu server lokal).
+3. Pertama kali dibuka, perangkat harus online (library Firebase dimuat dari Google).
+
+TAHAP 5 (opsional) - Publikasi web gratis dengan Firebase Hosting
+Pasang Node.js, lalu:  npm i -g firebase-tools   >  firebase login  >  firebase use --add (pilih project)  >  firebase deploy
+Isi ISI_PROJECT_ID di .firebaserc dengan project ID-mu. Hosting gratis 10 GB.
+
+CARA MENCOBA (butuh 2 akun email berbeda: 2 emulator, atau emulator + browser, atau 2 jendela: biasa + Incognito)
+- Tab Lapor: pilih kebutuhan, tombol Bicara (suara mengisi form), Kamera, Lokasiku (GPS), warna kendaraan, sakelar Darurat.
+- Akun B langsung dapat peringatan permintaan baru (dibacakan TTS bila aktif). B buka postingan > "Saya bisa bantu - Chat",
+  atau "Saya menuju lokasi" (lokasi langsung). A menutup lewat "Sudah dibantu", memilih B, lalu memberi rating.
+- Tab Notif: notifikasi, poin, rating, "Bacakan" (ringkasan SI lewat TTS), Mode offline (uji coba), Bluetooth/WiFi dekat.
+
+JIKA ADA MASALAH
+- "Firebase belum dikonfigurasi": firebase-config.js belum diisi.
+- "Login Email/Password belum diaktifkan": ulangi langkah 2.
+- "Ditolak oleh aturan keamanan": rules belum dipublikasikan (langkah 4).
+- Daftar kosong / tidak muncul: cek Firestore > tab Data, dan Console browser (F12) untuk pesan error.
+Detail: README.md

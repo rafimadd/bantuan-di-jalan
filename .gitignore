@@ -1,0 +1,40 @@
+# macOS
+.DS_Store
+
+# Android / Gradle build output
+android/.gradle/
+android/build/
+android/app/build/
+android/captures/
+android/.externalNativeBuild/
+android/.cxx/
+android/local.properties
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Android Studio / IntelliJ
+android/.idea/
+*.iml
+.idea/
+
+# Logs
+*.log
+firebase-debug.log
+ui-debug.log
+
+# Firebase CLI
+.firebase/
+firebase-debug.log
+
+# Node
+node_modules/
+
+# Environment / secrets
+.env
+.env.*
+*.jks
+*.keystore
